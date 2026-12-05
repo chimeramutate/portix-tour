@@ -1,0 +1,11 @@
+[package]
+name = "portix-tour"
+version = "0.1.0"
+edition = "2024"
+description = "Coach-mark tours for Portix: dim the window, point at one control, explain it, once"
+license = "Apache-2.0"
+publish = false
+
+[dependencies]
+# gpui is reached as `portix_ui::gpui`, as in portix-terminal.
+portix-ui = { git = "https://github.com/chimeramutate/portix-ui", rev = "1a1b71894951f96d44730c646da257cc8070f13f" }
