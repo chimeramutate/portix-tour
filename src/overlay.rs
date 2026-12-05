@@ -72,7 +72,8 @@ pub fn overlay(
         move |_, window, cx| {
             let now = anchor_now(&anchor_id, cx).unwrap_or(target);
             if now != target {
-                window.refresh();
+                // Moved since the card was placed (resize, zoom): place it again next frame.
+                window.on_next_frame(|window, _| window.refresh());
             }
             now
         },
@@ -133,6 +134,7 @@ pub fn overlay(
             .absolute()
             .inset_0()
             .occlude()
+            .key_context("Tour")
             .track_focus(focus)
             .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
             .on_key_down(move |e: &KeyDownEvent, window, cx| {

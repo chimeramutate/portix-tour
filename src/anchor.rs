@@ -25,8 +25,15 @@ pub fn begin_frame(cx: &mut App) {
 pub fn anchor(id: impl Into<SharedString>, child: impl IntoElement) -> gpui::Div {
     let id = id.into();
     div().relative().child(child).child(
-        canvas(move |bounds, _, cx| {
-            cx.default_global::<Anchors>().now.insert(id, bounds);
+        canvas(move |bounds, window, cx| {
+            // Scrolled or clipped out of sight, it is not on screen.
+            let Some(seen) = visible(bounds, window.content_mask().bounds) else { return };
+            let a = cx.default_global::<Anchors>();
+            if !a.last.contains_key(&id) {
+                // Newly on screen: one more frame lets a tour waiting for it start.
+                window.on_next_frame(|window, _| window.refresh());
+            }
+            a.now.insert(id, seen);
         }, |_, _, _, _| {})
         // Pinned to the corner: an absolute child left at its place in the flow
         // would sit after `child`, a whole height too low.
@@ -37,6 +44,12 @@ pub fn anchor(id: impl Into<SharedString>, child: impl IntoElement) -> gpui::Div
     )
 }
 
+/// The part of `bounds` inside `mask`, if any of it is.
+pub(crate) fn visible(bounds: Bounds<Pixels>, mask: Bounds<Pixels>) -> Option<Bounds<Pixels>> {
+    let b = bounds.intersect(&mask);
+    (b.size.width > Pixels::ZERO && b.size.height > Pixels::ZERO).then_some(b)
+}
+
 /// Where `id` was in the last whole frame, if it was on screen.
 pub fn anchor_bounds(id: &str, cx: &App) -> Option<Bounds<Pixels>> {
     cx.try_global::<Anchors>()?.last.get(id).copied()
@@ -45,4 +58,18 @@ pub fn anchor_bounds(id: &str, cx: &App) -> Option<Bounds<Pixels>> {
 /// Where `id` is in the frame being drawn, once its anchor has been laid out.
 pub(crate) fn anchor_now(id: &str, cx: &App) -> Option<Bounds<Pixels>> {
     cx.try_global::<Anchors>()?.now.get(id).copied()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use portix_ui::gpui::{bounds, point, px, size};
+
+    #[test]
+    fn controls_scrolled_out_of_sight_are_not_on_screen() {
+        let mask = bounds(point(px(0.), px(0.)), size(px(300.), px(400.)));
+        let half = bounds(point(px(10.), px(380.)), size(px(100.), px(40.)));
+        assert_eq!(visible(half, mask), Some(bounds(point(px(10.), px(380.)), size(px(100.), px(20.)))));
+        assert_eq!(visible(bounds(point(px(10.), px(450.)), size(px(100.), px(40.))), mask), None);
+    }
 }
