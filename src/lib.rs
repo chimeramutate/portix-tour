@@ -2,5 +2,7 @@
 //! what it does. Each tour shows once.
 
 mod seen;
+mod tour;
 
 pub use seen::Seen;
+pub use tour::{Step, Tour, TourState};
