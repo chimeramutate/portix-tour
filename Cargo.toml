@@ -8,4 +8,4 @@ publish = false
 
 [dependencies]
 # gpui is reached as `portix_ui::gpui`, as in portix-terminal.
-portix-ui = { git = "https://github.com/chimeramutate/portix-ui", rev = "1a1b71894951f96d44730c646da257cc8070f13f" }
+portix-ui = { git = "https://github.com/chimeramutate/portix-ui", rev = "dffda9422144182ae185b27a46ccf191b158e81e" }
