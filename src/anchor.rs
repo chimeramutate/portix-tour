@@ -28,7 +28,11 @@ pub fn anchor(id: impl Into<SharedString>, child: impl IntoElement) -> gpui::Div
         canvas(move |bounds, _, cx| {
             cx.default_global::<Anchors>().now.insert(id, bounds);
         }, |_, _, _, _| {})
+        // Pinned to the corner: an absolute child left at its place in the flow
+        // would sit after `child`, a whole height too low.
         .absolute()
+        .top_0()
+        .left_0()
         .size_full(),
     )
 }
